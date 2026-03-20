@@ -1,0 +1,17 @@
+{
+  "name": "realtime-messenger",
+  "version": "1.0.0",
+  "description": "Realtime chat app with Supabase auth/db/realtime on Vercel",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node -e \"console.log('Local development ready')\"",
+    "start": "node -e \"console.log('Use platform deployment')\""
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "socket.io": "^4.8.1"
+  }
+}

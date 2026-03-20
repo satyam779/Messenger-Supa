@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Realtime Messenger</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <section id="auth-section" class="auth-wrap">
+        <div class="brand-card">
+          <p class="brand-kicker">Realtime private messaging</p>
+          <h1>Messenger</h1>
+          <p class="brand-subtitle">
+            Secure one-to-one chat powered by Supabase Auth and Postgres Realtime.
+          </p>
+        </div>
+
+        <form id="login-form" class="auth-card">
+          <h2>Welcome back</h2>
+          <p class="auth-caption">Login to continue your conversations.</p>
+          <label>
+            Email
+            <input name="email" type="email" required autocomplete="email" />
+          </label>
+          <label>
+            Password
+            <input name="password" type="password" required autocomplete="current-password" />
+          </label>
+          <button type="submit">Login</button>
+          <button id="show-register-btn" type="button" class="small ghost-btn">
+            Create account
+          </button>
+        </form>
+
+        <form id="register-form" class="auth-card hidden">
+          <h2>Create account</h2>
+          <p class="auth-caption">Create your account with email and username.</p>
+          <label>
+            Email
+            <input name="email" type="email" required autocomplete="email" />
+          </label>
+          <label>
+            Username
+            <input name="username" type="text" required minlength="3" maxlength="20" />
+          </label>
+          <label>
+            Password
+            <input name="password" type="password" required minlength="6" autocomplete="new-password" />
+          </label>
+          <button type="submit">Sign up</button>
+          <button id="show-login-btn" type="button" class="small ghost-btn">
+            Back to login
+          </button>
+        </form>
+      </section>
+
+      <section id="chat-section" class="chat-wrap hidden">
+        <header class="chat-header">
+          <div class="current-user">
+            <span id="me-avatar" class="avatar"></span>
+            <div>
+              <p class="chat-label">Signed in as</p>
+              <strong id="me-username"></strong>
+            </div>
+          </div>
+          <button id="logout-btn" class="ghost-btn">Logout</button>
+        </header>
+
+        <div class="chat-layout">
+          <aside class="users-panel">
+            <h3>Contacts</h3>
+            <ul id="users-list"></ul>
+          </aside>
+
+          <section class="messages-panel">
+            <h3 id="active-chat-title">Select a user to start chatting</h3>
+            <div id="messages-list" class="messages-list"></div>
+            <form id="message-form" class="message-form">
+              <input
+                id="message-input"
+                type="text"
+                placeholder="Type your message..."
+                maxlength="1000"
+                autocomplete="off"
+              />
+              <button type="submit">Send</button>
+            </form>
+          </section>
+        </div>
+      </section>
+
+      <p id="status" class="status"></p>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>
