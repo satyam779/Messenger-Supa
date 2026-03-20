@@ -271,9 +271,28 @@ button.small {
   gap: 2px;
 }
 
+.user-name-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .user-name {
   font-size: 14px;
   font-weight: 700;
+}
+
+.unread-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e33b49;
+  box-shadow: 0 0 0 2px rgba(227, 59, 73, 0.18);
+  display: none;
+}
+
+.unread-dot.visible {
+  display: inline-block;
 }
 
 .user-presence {

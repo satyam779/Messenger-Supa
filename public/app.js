@@ -25,6 +25,7 @@ let selectedUser = null;
 let presenceInterval = null;
 let realtimeChannel = null;
 let authSubscription = null;
+const unreadByUserId = new Map();
 
 function setStatus(text, isError = false) {
   statusEl.textContent = text || "";
@@ -66,8 +67,9 @@ function showLoginForm() {
 function showChatUI() {
   authSection.classList.add("hidden");
   chatSection.classList.remove("hidden");
-  meUsernameEl.textContent = me.username;
-  meAvatarEl.textContent = getInitials(me.username);
+  const myName = getDisplayUsername(me);
+  meUsernameEl.textContent = myName;
+  meAvatarEl.textContent = getInitials(myName);
   updateComposerState();
 }
 
@@ -95,7 +97,7 @@ function updateComposerState() {
     return;
   }
 
-  messageInput.placeholder = `Message ${selectedUser.username}`;
+  messageInput.placeholder = `Message ${getDisplayUsername(selectedUser)}`;
 }
 
 function getInitials(username) {
@@ -109,6 +111,20 @@ function getInitials(username) {
     return parts[0].slice(0, 2).toUpperCase();
   }
   return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+}
+
+function getDisplayUsername(user) {
+  const raw = user && typeof user.username === "string" ? user.username : "";
+  const clean = raw.trim();
+  if (clean) {
+    return clean;
+  }
+
+  if (user && user.id) {
+    return `user_${String(user.id).slice(0, 8)}`;
+  }
+
+  return "unknown_user";
 }
 
 function formatTime(iso) {
@@ -131,6 +147,7 @@ function resetLocalState() {
   me = null;
   users = [];
   selectedUser = null;
+  unreadByUserId.clear();
   stopPresenceHeartbeat();
   cleanupRealtime();
 }
@@ -280,36 +297,46 @@ function renderUsers() {
     const btn = document.createElement("button");
     const avatar = document.createElement("span");
     const userMeta = document.createElement("span");
+    const userNameRow = document.createElement("span");
     const userName = document.createElement("span");
+    const unreadDot = document.createElement("span");
     const userPresence = document.createElement("span");
     const onlineDot = document.createElement("span");
 
+    const displayUsername = getDisplayUsername(user);
     const selected = selectedUser && selectedUser.id === user.id;
     const online = isOnline(user);
+    const unreadCount = unreadByUserId.get(user.id) || 0;
 
     btn.className = `user-btn ${selected ? "active" : ""}`;
     btn.type = "button";
 
     avatar.className = "avatar";
-    avatar.textContent = getInitials(user.username);
+    avatar.textContent = getInitials(displayUsername);
 
     userMeta.className = "user-meta";
+    userNameRow.className = "user-name-row";
     userName.className = "user-name";
-    userName.textContent = user.username;
+    userName.textContent = displayUsername;
+    unreadDot.className = `unread-dot ${unreadCount > 0 ? "visible" : ""}`;
+    unreadDot.title = unreadCount > 0 ? "Unread messages" : "";
+    userNameRow.appendChild(userName);
+    userNameRow.appendChild(unreadDot);
 
     userPresence.className = "user-presence";
     onlineDot.className = `online-dot ${online ? "online" : ""}`;
     userPresence.appendChild(onlineDot);
     userPresence.appendChild(document.createTextNode(online ? "Online" : "Offline"));
 
-    userMeta.appendChild(userName);
+    userMeta.appendChild(userNameRow);
     userMeta.appendChild(userPresence);
     btn.appendChild(avatar);
     btn.appendChild(userMeta);
 
     btn.addEventListener("click", async () => {
+      unreadByUserId.delete(user.id);
       selectedUser = user;
-      activeChatTitleEl.textContent = `Chat with ${user.username}`;
+      activeChatTitleEl.textContent = `Chat with ${displayUsername}`;
       renderUsers();
       updateComposerState();
       try {
@@ -333,6 +360,7 @@ function renderUsers() {
 
 function renderMessages(messages) {
   messagesListEl.innerHTML = "";
+  const activeUserName = getDisplayUsername(selectedUser);
   messages.forEach((message) => {
     const wrapper = document.createElement("div");
     const body = document.createElement("div");
@@ -342,7 +370,7 @@ function renderMessages(messages) {
     wrapper.className = `msg ${mine ? "mine" : "theirs"}`;
     body.textContent = message.text;
     meta.className = "msg-meta";
-    meta.textContent = `${mine ? "You" : selectedUser.username} - ${formatTime(message.created_at)}`;
+    meta.textContent = `${mine ? "You" : activeUserName} - ${formatTime(message.created_at)}`;
 
     wrapper.appendChild(body);
     wrapper.appendChild(meta);
@@ -430,13 +458,17 @@ function subscribeRealtime() {
       { event: "INSERT", schema: "public", table: "messages" },
       async (payload) => {
         const message = payload.new;
-        if (!selectedUser || !message) {
+        if (!message || !me) {
           return;
         }
 
-        const isCurrentConversation =
-          (message.sender_id === me.id && message.recipient_id === selectedUser.id) ||
-          (message.sender_id === selectedUser.id && message.recipient_id === me.id);
+        const isRelevantMessage = message.sender_id === me.id || message.recipient_id === me.id;
+        if (!isRelevantMessage) {
+          return;
+        }
+
+        const peerUserId = message.sender_id === me.id ? message.recipient_id : message.sender_id;
+        const isCurrentConversation = Boolean(selectedUser && selectedUser.id === peerUserId);
 
         if (isCurrentConversation) {
           try {
@@ -444,6 +476,12 @@ function subscribeRealtime() {
           } catch {
             // Ignore transient errors; next update will refresh conversation.
           }
+          return;
+        }
+
+        if (message.sender_id !== me.id) {
+          unreadByUserId.set(peerUserId, (unreadByUserId.get(peerUserId) || 0) + 1);
+          renderUsers();
         }
       }
     )
